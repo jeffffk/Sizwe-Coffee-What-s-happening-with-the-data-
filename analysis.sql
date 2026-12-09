@@ -121,14 +121,16 @@ LEFT JOIN sizwe_customers c
 WHERE c.customer_id IS NULL 
 
 -- Query #5
+-- Phase 1
 -- B) Identifying potential integrity gaps
 -- The below query compares the sum of revenue from sales_lines, sum of invoice amount from ar_ledger, and sum of revenue from gl_revenue
 SELECT ROUND(SUM(line_revenue), 2) AS sl_revenue,
     (SELECT ROUND(SUM(invoice_amount), 2) FROM sizwe_ar_ledger) AS invoice_revenue,
-    (SELECT ROUND(SUM(credit), 2) FROM sizwe_gl_transactions WHERE account_code = 4000 OR account_code = 4010) AS gl_revenue
+    (SELECT ROUND(SUM(credit - debit), 2) FROM sizwe_gl_transactions WHERE account_code = 4000 OR account_code = 4010) AS gl_revenue
 FROM sizwe_sales_lines
 
 -- Query #6
+-- Phase 1
 -- C) Identifying potential integrity gaps
 -- The below query checks for whether there are any products that are sold which aren't accounted for in the product list
 SELECT COUNT(*)
@@ -138,30 +140,31 @@ LEFT JOIN sizwe_products p
 WHERE p.sku IS NULL
 
 -- Query #7
+-- Phase 1
 -- D) Identifying potential integrity gaps
 -- The below query checks for whether any primary keys are duplicated
 SELECT "sales_orders" AS table_name, COUNT(*) - COUNT(DISTINCT order_id) AS count_duplicate_PK FROM sizwe_sales_orders
-UNION
+UNION ALL
 SELECT "customers", COUNT(*) - COUNT(DISTINCT customer_id) FROM sizwe_customers
-UNION
+UNION ALL
 SELECT "products", COUNT(*) - COUNT(DISTINCT sku) FROM sizwe_products 
-UNION
+UNION ALL
 SELECT "rep_visits", COUNT(*) - COUNT(DISTINCT visit_id) FROM sizwe_rep_visits
-UNION 
+UNION ALL 
 SELECT "ar_ledger", COUNT(*) - COUNT(DISTINCT invoice_no) FROM sizwe_ar_ledger
-UNION 
+UNION ALL 
 SELECT "promo_id", COUNT(*) - COUNT(DISTINCT promo_id) FROM sizwe_trade_promotions
-UNION 
+UNION ALL
 SELECT "vendors", COUNT(*) - COUNT(DISTINCT vendor_id) FROM sizwe_vendors 
-UNION 
+UNION ALL
 SELECT "chart_of_accounts", COUNT(*) - COUNT(DISTINCT account_code) FROM sizwe_chart_of_accounts 
-UNION 
+UNION ALL
 SELECT "ap_payments", COUNT(*) - COUNT(DISTINCT payment_id) FROM sizwe_ap_payments 
-UNION 
+UNION ALL
 SELECT "ap_invoices", COUNT(*) - COUNT(DISTINCT invoice_id) FROM sizwe_ap_invoices
-UNION 
+UNION ALL
 SELECT "cost_centres", COUNT(*) - COUNT(DISTINCT cost_centre) FROM sizwe_cost_centres 
-UNION
+UNION ALL
 SELECT "gl_transactions", COUNT(*) - COUNT(DISTINCT transaction_id) FROM sizwe_gl_transactions
 
 
